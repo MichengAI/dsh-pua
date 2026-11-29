@@ -1,5 +1,17 @@
 # 更新记录
 
+## 1.0.16
+
+### 中文
+
+- **宿主兼容扩展**：完成 DeepSeek Harness `0.2.3-alpha.3` 兼容验证，持续支持 `0.2.2-rc.1` 至 `0.2.3-alpha.3` 及同代后续预发布版本。
+- **依赖与说明同步**：将开发与兼容验证环境对齐至官方最新 `0.2.3-alpha.3`，并同步更新多语言使用说明中的已验证宿主版本列表。
+
+### English
+
+- **Host compatibility expansion**: Verified compatibility with DeepSeek Harness `0.2.3-alpha.3`, continuing support for `0.2.2-rc.1` through `0.2.3-alpha.3` and subsequent pre-releases.
+- **Dependencies and documentation sync**: Aligned development and compatibility verification environments to the latest official `0.2.3-alpha.3`, and updated the verified host version list across all localized README files.
+
 ## 1.0.15
 
 ### 中文
