@@ -1,4 +1,4 @@
-import { installToolExecutor } from "./tool-executor.mjs";
+import { executeToolCall, installToolExecutor } from "./tool-executor.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Context, Service } from '@deepseek-ai/cordis';
@@ -59,7 +59,7 @@ for (const [name, plugin] of [['pwsh', pwsh], ['bash', bash]]) {
     await installed.await();
     const handle = await ctx.agents.create({ sessionId: 'persistent-fixture', agentOptions: {} });
     t.after(() => handle.dispose());
-    const execute = callId => ctx.tools.execute({ name, arguments: { command: 'fixture' }, agent: handle.agent, callId, signal: new AbortController().signal });
+    const execute = callId => executeToolCall(ctx, { name, arguments: { command: 'fixture' }, agent: handle.agent, callId, signal: new AbortController().signal });
     const failed = await execute('failure');
     assert.equal(failed.isError, false);
     const marker = name === 'pwsh' ? '[exit code: 1]' : '[Command finished with exit code 1]';

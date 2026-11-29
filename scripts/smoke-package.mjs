@@ -10,11 +10,13 @@ if (!prefix) throw new Error('请提供已安装包的隔离目录。');
 const modules = resolve(prefix, 'node_modules');
 const requireInstalled = createRequire(pathToFileURL(join(modules, '@michengai/dsh-pua/package.json')));
 const load = name => import(pathToFileURL(requireInstalled.resolve('@deepseek-ai/' + name)).href);
-const [{ Context, Service }, { CommandRuntime }, { Session, SESSION_FORMAT_VERSION }, { SystemPrompt, renderPrompt }, { ToolRuntime }, plugin] = await Promise.all([
-  load('cordis'), load('dsh-commands'), load('dsh-session'), load('dsh-system-prompt'),
-  load('dsh-tools'),
+const loadOptional = async name => { try { return await load(name); } catch { return undefined; } };
+const [{ Context, Service }, { CommandRuntime }, { Session, SessionStore, SESSION_FORMAT_VERSION }, { SessionProjectionRegistry }, { SystemPrompt, renderPrompt }, toolsMod, pipelineMod, plugin] = await Promise.all([
+  load('cordis'), load('dsh-commands'), load('dsh-session'), load('dsh-session-projection'), load('dsh-system-prompt'),
+  load('dsh-tools'), loadOptional('dsh-tools/pipeline'),
   import(pathToFileURL(join(modules, '@michengai/dsh-pua/lib/index.js')).href),
 ]);
+const { ToolRuntime, projectToolSchema } = toolsMod;
 const pkg = JSON.parse(readFileSync(join(modules, '@michengai/dsh-pua/package.json'), 'utf8'));
 const ctx = new Context();
 const gitCwd = process.argv[3];
@@ -22,10 +24,29 @@ if (gitCwd) {
   const { LocalSubprocessRuntime } = await load('dsh-subprocess-local');
   new LocalSubprocessRuntime(ctx);
 }
+new SessionStore(ctx);
+await ctx.plugin(SessionProjectionRegistry).await();
 new CommandRuntime(ctx);
-new SystemPrompt(ctx, { includeHarnessIdentity: false });
+await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false }).await();
 new ToolRuntime(ctx);
-const configBox = { current: undefined };
+if (typeof ctx.tools?.setExecutor === 'function' && pipelineMod) {
+  const { ToolExecutionPipeline, executeToolBatch } = pipelineMod;
+  const pipeline = new ToolExecutionPipeline(ctx);
+  ctx.tools.setExecutor({
+    describe: tools => ({ schemas: projectToolSchema ? tools.map(t => projectToolSchema(t, false)) : [] }),
+    execute: async input => {
+      const isSingleCall = !input.calls && input.name;
+      const batchInput = isSingleCall
+        ? { ...input, calls: [{ id: input.callId, name: input.name, arguments: JSON.stringify(input.arguments ?? {}) }] }
+        : input;
+      const outcome = await executeToolBatch(batchInput, pipeline, () => 10);
+      return isSingleCall ? (outcome.results[0]?.result ?? outcome) : outcome;
+    },
+  });
+} else if (typeof ctx.tools?.setRoot === 'function' && pipelineMod?.NativeToolRegistry) {
+  ctx.tools.setRoot(new pipelineMod.NativeToolRegistry());
+}
+const configBox = { current: { alwaysOn: true, flavor: 'auto', offline: false, mode: 'pua', subagents: false } };
 const write = Symbol.for('cosmokit.volatile.write');
 class MemorySettings extends Service {
   constructor(context) { super(context, 'settings'); }
@@ -46,7 +67,7 @@ new MemorySettings(ctx);
 const installed = ctx.plugin(plugin);
 try {
   await installed.await();
-  configBox.current = installed.config;
+  if (installed.config) configBox.current = installed.config;
   const messages = [];
   const agent = {
     id: 'package-smoke',
@@ -66,7 +87,12 @@ try {
   assert.match(text, /每一句话都用当前味道的语气在说话/);
   assert.match(text, /# PUA 展示协议/);
   assert.equal(ctx.settings.get('michengai-pua').flavor, 'auto');
-  const reference = await ctx.tools.execute({ name: 'pua_reference', arguments: { path: 'skills/pua/SKILL.md' }, agent, callId: 'smoke-reference', signal: new AbortController().signal });
+  const outcome = await ctx.tools.execute({
+    calls: [{ id: 'smoke-reference', name: 'pua_reference', arguments: JSON.stringify({ path: 'skills/pua/SKILL.md' }) }],
+    agent,
+    signal: new AbortController().signal,
+  });
+  const reference = outcome.results?.[0]?.result ?? outcome;
   assert.equal(reference.isError, false);
   assert.equal(reference.value, readFileSync(join(modules, '@michengai/dsh-pua/assets/pua/upstream/skills/pua/SKILL.md'), 'utf8'));
   await run('/pua p9 审查团队交付');

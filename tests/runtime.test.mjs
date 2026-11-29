@@ -1,4 +1,4 @@
-import { installToolExecutor } from "./tool-executor.mjs";
+import { executeToolCall, installToolExecutor } from "./tool-executor.mjs";
 import PuaRemote from '../lib/remote.js';
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -235,7 +235,7 @@ test("全局关闭后 /pua 不能打开当前会话，也不注入提示词", as
 test("资料工具真实注册、读取完整正文、拒绝脚本与越界，卸载后消失", async (t) => {
   const { ctx, agent, installed } = await setup(t);
   const execute = (path) =>
-    ctx.tools.execute({
+    executeToolCall(ctx, {
       name: "pua_reference",
       arguments: { path },
       agent,
@@ -267,7 +267,7 @@ test("候选失败只在开启后注入，调用去重、成功清零、关停�
     execute: async (args) => args,
   });
   const execute = (callId, exitCode = 1) =>
-    ctx.tools.execute({
+    executeToolCall(ctx, {
       name: "bash",
       arguments: { exitCode },
       agent,
@@ -762,7 +762,7 @@ async function seedTerminalFailure(ctx, agent, run, callId) {
     output: { schema: { type: "object" }, render: () => [] },
     execute: async () => ({ exitCode: 1 }),
   });
-  await ctx.tools.execute({
+  await executeToolCall(ctx, {
     name: "bash",
     arguments: {},
     agent,
