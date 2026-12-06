@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Context } from '@deepseek-ai/cordis';
 import { AgentRegistry } from '@deepseek-ai/dsh-agent';
 import { AgentLoop } from '@deepseek-ai/dsh-agent-loop';
-import { SessionStore } from '@deepseek-ai/dsh-session';
+import { SessionStore, installSessionData } from './session-compat.mjs';
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection';
 import { LlmRuntime } from '@deepseek-ai/dsh-llm';
 import { CommandRuntime } from '@deepseek-ai/dsh-commands';
@@ -19,6 +19,7 @@ import { DESCRIPTORS } from '../lib/remote-contract.js';
 
 async function setup(t, settings = true) {
   const ctx = new Context(); t.after(() => ctx.fiber.dispose());
+  installSessionData(ctx);
   new SessionStore(ctx);
   await ctx.plugin(SessionProjectionRegistry).await();
   new LlmRuntime(ctx);

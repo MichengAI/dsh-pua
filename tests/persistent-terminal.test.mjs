@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Context, Service } from '@deepseek-ai/cordis';
 import { AgentRegistry } from '@deepseek-ai/dsh-agent';
 import { AgentLoop } from '@deepseek-ai/dsh-agent-loop';
-import { SessionStore } from '@deepseek-ai/dsh-session';
+import { SessionStore, installSessionData } from './session-compat.mjs';
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection';
 import { CommandRuntime } from '@deepseek-ai/dsh-commands';
 import { LlmRuntime } from '@deepseek-ai/dsh-llm';
@@ -22,6 +22,7 @@ for (const [name, plugin] of [['pwsh', pwsh], ['bash', bash]]) {
   test(`官方持久 ${name}：真实失败只提示核验，成功打印同名标记不增加失败数`, async t => {
     const ctx = new Context();
     t.after(() => ctx.fiber.dispose());
+    installSessionData(ctx);
     new SessionStore(ctx);
     await ctx.plugin(SessionProjectionRegistry).await();
     new LlmRuntime(ctx);

@@ -2,14 +2,14 @@ import { installToolExecutor } from "./tool-executor.mjs";
 // 验证命令增量恢复不会改变并发顺序、默认设置或 pending 的语义。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Session } from '@deepseek-ai/dsh-session';
+import { createSession } from './session-compat.mjs';
 import { StateStore } from '../lib/state.js';
 
 const start = (session, commandId, args) => session.append('command/run', { commandId, name: 'pua', args, source: { kind: 'user' } });
 const finish = (session, commandId, kind = 'success') => session.append('command/done', { commandId, kind, text: 'PUA · 测试结果' });
 
 test('命令缓存只消费新增日志，普通事件不重新折叠配置', () => {
-  const session = Session.create('incremental');
+  const session = createSession('incremental');
   const store = new StateStore();
   for (let i = 0; i < 200; i++) { start(session, String(i), 'on'); finish(session, String(i)); }
   const initial = store.read(session);
@@ -27,7 +27,7 @@ test('命令缓存只消费新增日志，普通事件不重新折叠配置', ()
 });
 
 test('缓存保留命令进入顺序、pending 回滚和动态默认值', () => {
-  const session = Session.create('pending');
+  const session = createSession('pending');
   let defaults = { enabled: true, flavor: 'huawei' };
   const store = new StateStore(() => defaults);
   assert.equal(store.read(session).flavor, 'huawei');
@@ -51,5 +51,5 @@ test('缓存保留命令进入顺序、pending 回滚和动态默认值', () => 
   assert.equal(store.read(session).enabled, true);
   finish(session, 'failed', 'error');
   assert.equal(store.read(session).enabled, false);
-  assert.equal(new StateStore().read(Session.create('restored', session.snapshotEvents())).enabled, false);
+  assert.equal(new StateStore().read(createSession('restored', session.snapshotEvents())).enabled, false);
 });

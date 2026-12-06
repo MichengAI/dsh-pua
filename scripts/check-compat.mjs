@@ -17,7 +17,9 @@ const HOST_PINS = {
   '0.2.2-rc.5': { cordis: '4.1.0', schemastery: '3.19.0' },
   '0.2.3-alpha.2': { cordis: '4.2.0-alpha.1', schemastery: '3.20.0-alpha.1' },
   '0.2.3-alpha.3': { cordis: '4.2.0-alpha.2', schemastery: '3.20.0-alpha.2' },
+  '0.2.3-alpha.4': { cordis: '4.2.0-alpha.3', schemastery: '3.20.0-alpha.3' },
 };
+const LEGACY_SESSION_HOSTS = new Set(['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']);
 const defaultTestedHosts = Object.keys(HOST_PINS);
 const versions = process.argv.slice(2).length ? process.argv.slice(2) : defaultTestedHosts;
 const npmCli = process.env.npm_execpath;
@@ -45,6 +47,14 @@ const results = await Promise.allSettled(versions.map(async version => {
     delete manifest.scripts;
     const pin = HOST_PINS[version];
     if (!pin) throw new Error(`缺少 ${version} 的 Cordis 钉版本。`);
+    if (version === '0.2.2-rc.1') {
+      delete manifest.devDependencies['@deepseek-ai/dsh-error'];
+    }
+    if (LEGACY_SESSION_HOSTS.has(version)) {
+      delete manifest.devDependencies['@deepseek-ai/dsh-session-data'];
+      delete manifest.devDependencies['@deepseek-ai/dsh-session-data-persisted'];
+      delete manifest.devDependencies['@deepseek-ai/dsh-session-store'];
+    }
     manifest.overrides = {
       ...Object.fromEntries(Object.keys(manifest.devDependencies)
         .filter(name => name.startsWith('@deepseek-ai/dsh-'))
@@ -57,9 +67,6 @@ const results = await Promise.allSettled(versions.map(async version => {
     for (const key of Object.keys(manifest.devDependencies)) {
       if (!key.startsWith('@deepseek-ai/dsh-')) continue;
       manifest.devDependencies[key] = version;
-    }
-    if (version === '0.2.2-rc.1') {
-      delete manifest.devDependencies['@deepseek-ai/dsh-error'];
     }
     writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
     for (const name of ['lib', 'assets', 'tests', 'locale', 'src']) cpSync(join(root, name), join(dir, name), { recursive: true });

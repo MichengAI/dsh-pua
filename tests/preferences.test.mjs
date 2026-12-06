@@ -1,7 +1,7 @@
 import { installToolExecutor } from "./tool-executor.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Session } from '@deepseek-ai/dsh-session';
+import { createSession } from './session-compat.mjs';
 import { StateStore, RESULT_PREFIX, SESSION_RESULT_PREFIX } from '../lib/state.js';
 
 function command(session, input, prefix = SESSION_RESULT_PREFIX) {
@@ -11,7 +11,7 @@ function command(session, input, prefix = SESSION_RESULT_PREFIX) {
 }
 
 test('关闭再开启保留角色且不复活排队 Loop；旧历史保留原来的角色重置语义', () => {
-  const session = Session.create('role'); const store = new StateStore();
+  const session = createSession('role'); const store = new StateStore();
   command(session, 'p9'); command(session, 'off'); command(session, 'on');
   assert.equal(store.read(session).mode, 'p9');
   command(session, 'loop "测试"'); command(session, 'off'); command(session, 'on');
@@ -26,12 +26,12 @@ test('关闭再开启保留角色且不复活排队 Loop；旧历史保留原来
 test('逐项覆盖持久化，显式相同值仍覆盖，重置后重新跟随全局', () => {
   let defaults = { enabled: true, flavor: 'huawei', flavorLocked: true };
   const store = new StateStore(() => defaults);
-  const session = Session.create('preferences');
+  const session = createSession('preferences');
   store.configure(session, { flavor: 'huawei' });
   defaults = { enabled: false, flavor: 'tencent', flavorLocked: true };
   assert.equal(store.read(session).flavor, 'huawei');
   assert.equal(store.read(session).enabled, false);
-  const restored = Session.create('restored', session.snapshotEvents());
+  const restored = createSession('restored', session.snapshotEvents());
   const reader = new StateStore(() => defaults);
   assert.equal(reader.read(restored).flavor, 'huawei');
   reader.configure(restored, { flavor: null });
@@ -41,7 +41,7 @@ test('逐项覆盖持久化，显式相同值仍覆盖，重置后重新跟随�
 });
 
 test('配置修改拒绝未知字段、非法值及过期版本，不污染生效状态', () => {
-  const store = new StateStore(); const session = Session.create('validation');
+  const store = new StateStore(); const session = createSession('validation');
   assert.throws(() => store.configure(session, { maxIterations: -1 }));
   assert.throws(() => store.configure(session, { arbitrary: true }));
   const revision = store.revision(session);
@@ -51,8 +51,8 @@ test('配置修改拒绝未知字段、非法值及过期版本，不污染生�
 });
 
 test('子代理默认关闭，显式启用继承父生效配置，父关闭可阻止子开启且不继承 Loop', () => {
-  const parent = Session.create('parent');
-  const child = Session.create('child', [], { version: parent.header.version, id: 'child', createdAt: 1, parentSession: parent.header.id, delegationDepth: 1, isSeeded: false });
+  const parent = createSession('parent');
+  const child = createSession('child', [], { version: parent.header.version, id: 'child', createdAt: 1, parentSession: parent.header.id, delegationDepth: 1, isSeeded: false });
   const store = new StateStore(() => ({ enabled: true }), session => session === child ? parent : undefined);
   assert.equal(store.read(child).enabled, false);
   store.configure(parent, { subagents: true, flavor: 'huawei', mode: 'p9' });

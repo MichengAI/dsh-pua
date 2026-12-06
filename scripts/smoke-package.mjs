@@ -11,11 +11,29 @@ const modules = resolve(prefix, 'node_modules');
 const requireInstalled = createRequire(pathToFileURL(join(modules, '@michengai/dsh-pua/package.json')));
 const load = name => import(pathToFileURL(requireInstalled.resolve('@deepseek-ai/' + name)).href);
 const loadOptional = async name => { try { return await load(name); } catch { return undefined; } };
-const [{ Context, Service }, { CommandRuntime }, { Session, SessionStore, SESSION_FORMAT_VERSION }, { SessionProjectionRegistry }, { SystemPrompt, renderPrompt }, toolsMod, pipelineMod, plugin] = await Promise.all([
-  load('cordis'), load('dsh-commands'), load('dsh-session'), load('dsh-session-projection'), load('dsh-system-prompt'),
+const [
+  { Context, Service },
+  { CommandRuntime },
+  sessionMod,
+  sessionStoreMod,
+  sessionDataMod,
+  { SessionProjectionRegistry },
+  { SystemPrompt, renderPrompt },
+  toolsMod,
+  pipelineMod,
+  plugin,
+] = await Promise.all([
+  load('cordis'), load('dsh-commands'), load('dsh-session'), loadOptional('dsh-session-store'), loadOptional('dsh-session-data'),
+  load('dsh-session-projection'), load('dsh-system-prompt'),
   load('dsh-tools'), loadOptional('dsh-tools/pipeline'),
   import(pathToFileURL(join(modules, '@michengai/dsh-pua/lib/index.js')).href),
 ]);
+const { SESSION_FORMAT_VERSION, checkSessionLog } = sessionMod;
+const SessionStore = sessionStoreMod?.SessionStore ?? sessionMod.SessionStore;
+const Session = sessionStoreMod?.Session ?? sessionMod.Session;
+const createSession = (id, events = [], header, inheritedEventCount) => typeof Session.create === 'function'
+  ? Session.create(id, events, header, inheritedEventCount)
+  : Session.fromData(new sessionDataMod.ArraySessionData(checkSessionLog(id, header, events, inheritedEventCount, 'snapshot')), { mode: 'create' });
 const { ToolRuntime, projectToolSchema } = toolsMod;
 const pkg = JSON.parse(readFileSync(join(modules, '@michengai/dsh-pua/package.json'), 'utf8'));
 const ctx = new Context();
@@ -71,7 +89,7 @@ try {
   const messages = [];
   const agent = {
     id: 'package-smoke',
-    session: Session.create('package-smoke', [], { id: 'package-smoke', version: SESSION_FORMAT_VERSION, createdAt: 1, isSeeded: false, ...(gitCwd ? { cwd: gitCwd } : {}) }),
+    session: createSession('package-smoke', [], { id: 'package-smoke', version: SESSION_FORMAT_VERSION, createdAt: 1, isSeeded: false, ...(gitCwd ? { cwd: gitCwd } : {}) }),
     followup: message => messages.push(message), steer: message => messages.push(message),
   };
   const run = line => ctx.commands.execute(agent, line, [], new AbortController().signal);

@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveAgentLoopConfig } from './agent-loop-config.mjs';
+import { createSessionCompat } from './session-compat.mjs';
 
 // 指定 profile 时复用已安装包及其依赖，只创建内存会话，不读取用户历史。
 const profile = process.env.PUA_TEST_PROFILE;
@@ -14,11 +15,13 @@ const load = specifier => import(installedRequire ? pathToFileURL(installedRequi
 const local = file => load(installedRequire ? './' + file : '../lib/' + file);
 const [{ Context }, { AgentRegistry }, { AgentLoop }, { CommandRuntime },
   { LlmAdapter, LlmRuntime, createUserMessage, createAssistantMessage, createToolResultMessage },
-  { SessionStore, Session }, { SessionProjectionRegistry }, { SystemPrompt }, { ToolRuntime },
-  { PuaRuntime }, { StateStore }, { SourceCatalog }, plugin, { isPluginSource, pluginSource }] = await Promise.all([
-  ...['cordis', 'dsh-agent', 'dsh-agent-loop', 'dsh-commands', 'dsh-llm', 'dsh-session',
+  { SessionProjectionRegistry }, { SystemPrompt }, { ToolRuntime },
+  { PuaRuntime }, { StateStore }, { SourceCatalog }, plugin, { isPluginSource, pluginSource },
+  { SessionStore, installSessionData, createSession }] = await Promise.all([
+  ...['cordis', 'dsh-agent', 'dsh-agent-loop', 'dsh-commands', 'dsh-llm',
     'dsh-session-projection', 'dsh-system-prompt', 'dsh-tools'].map(name => load('@deepseek-ai/' + name)),
   ...['runtime.js', 'state.js', 'source.js', 'index.js', 'message-source.js'].map(local),
+  createSessionCompat(load),
 ]);
 
 const textMessage = (text, source = { kind: 'user' }) => createUserMessage({ content: [{ type: 'text', text }], source });
@@ -65,6 +68,7 @@ async function setup(t, { count = 1, rounds = 1, seed, inherited = false, execut
   }
   const ctx = new Context();
   t.after(() => ctx.fiber.dispose());
+  installSessionData(ctx);
   new SessionStore(ctx);
   await ctx.plugin(SessionProjectionRegistry).await();
   new LlmRuntime(ctx);
@@ -146,7 +150,7 @@ test('工具组未完成时 off、取消和卸载不插入消息，安全边界�
     } finally { release(); await agent.whenIdle(); }
     requests.forEach(request => assertToolOrder(request.messages));
     assertToolOrder(agent.session.deriveMessages());
-    const restored = Session.create('after-cancel', JSON.parse(JSON.stringify(agent.session.snapshotEvents())));
+    const restored = createSession('after-cancel', JSON.parse(JSON.stringify(agent.session.snapshotEvents())));
     const runtime = new PuaRuntime(ctx, new StateStore(), new SourceCatalog(), new AbortController().signal);
     assert.equal(runtime.read(restored).loop.status, 'cancelled');
     assert.ok(runtime.read(restored).failureCount >= 1);
@@ -178,7 +182,7 @@ test('文本核验提示在 off、取消与卸载后不泄漏到下一次任务'
 });
 
 function brokenHistory({ replaced = false, complete = true, foreign = false } = {}) {
-  const session = Session.create('old-order');
+  const session = createSession('old-order');
   session.append('turn/start', { turn: 1 });
   session.append('step/start', { turn: 1, step: 1 });
   const calls = [0, 1].map(index => ({ type: 'tool-call', id: 'old-' + index, name: 'bash', arguments: '{}' }));
@@ -212,7 +216,7 @@ test('旧 RECORD 和替换说明自动兼容，完整结果身份不变，重载
     }
     assert.deepEqual(agent.session.snapshotEvents(0, seed.length), seed, '原始事件不得重写');
     await installed.dispose();
-    const restored = Session.create('replay', JSON.parse(JSON.stringify(agent.session.snapshotEvents())));
+    const restored = createSession('replay', JSON.parse(JSON.stringify(agent.session.snapshotEvents())));
     if (!inherited) assertToolOrder(restored.deriveMessages());
     const runtime = new PuaRuntime(ctx, new StateStore(), new SourceCatalog(), new AbortController().signal);
     assert.equal(runtime.read(agent.session).failureCount, inherited ? 0 : 2);

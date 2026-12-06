@@ -14,7 +14,7 @@ import {
   LlmRuntime,
   createUserMessage,
 } from "@deepseek-ai/dsh-llm";
-import { SessionStore, Session } from "@deepseek-ai/dsh-session";
+import { SessionStore, installSessionData, createSession } from "./session-compat.mjs";
 import { LocalSubprocessRuntime } from "@deepseek-ai/dsh-subprocess-local";
 import { SessionProjectionRegistry } from "@deepseek-ai/dsh-session-projection";
 import { SystemPrompt } from "@deepseek-ai/dsh-system-prompt";
@@ -44,6 +44,7 @@ async function setup(t, reply = () => "离线测试回复", settings = false) {
   }
   const ctx = new Context();
   t.after(() => ctx.fiber.dispose());
+  installSessionData(ctx);
   new SessionStore(ctx);
   await ctx.plugin(SessionProjectionRegistry).await();
   new LlmRuntime(ctx);
@@ -359,7 +360,7 @@ test("真正停止边界继续 Loop；Oracle 拒绝后再验收通过，记录�
       ),
   );
   // 脱离插件重建宿主上下文，替换关系仍然有效，完整状态仍可回放。
-  const restored = Session.create(
+  const restored = createSession(
     "oracle-restored",
     JSON.parse(JSON.stringify(agent.session.snapshotEvents())),
   );
@@ -607,11 +608,11 @@ test("暂停可回放但不跨分叉自动运行；用户补充后恢复同会�
     new AbortController().signal,
   );
   const events = JSON.parse(JSON.stringify(agent.session.snapshotEvents()));
-  const restored = Session.create("restored", events, {
+  const restored = createSession("restored", events, {
     ...agent.session.header,
     id: "restored",
   });
-  const fork = Session.create(
+  const fork = createSession(
     "fork",
     events,
     {

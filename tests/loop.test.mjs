@@ -6,7 +6,7 @@ import { AgentRegistry } from '@deepseek-ai/dsh-agent';
 import { AgentLoop } from '@deepseek-ai/dsh-agent-loop';
 import { CommandRuntime } from '@deepseek-ai/dsh-commands';
 import { LlmAdapter, LlmRuntime, createUserMessage } from '@deepseek-ai/dsh-llm';
-import { SessionStore } from '@deepseek-ai/dsh-session';
+import { SessionStore, installSessionData } from './session-compat.mjs';
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection';
 import { SystemPrompt } from '@deepseek-ai/dsh-system-prompt';
 import { ToolRuntime } from '@deepseek-ai/dsh-tools';
@@ -27,6 +27,7 @@ test('真实 Agent 循环：首次唤醒带风味，关闭后的下轮请求移�
   }
   const ctx = new Context();
   t.after(() => ctx.fiber.dispose());
+  installSessionData(ctx);
   new SessionStore(ctx);
   await ctx.plugin(SessionProjectionRegistry).await();
   new LlmRuntime(ctx);

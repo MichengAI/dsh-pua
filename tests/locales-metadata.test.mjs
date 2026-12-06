@@ -58,10 +58,10 @@ test('handleCommand 命令回复层多语言接线真实驱动验证', async () 
   const { StateStore } = await import('../lib/state.js');
   const { SourceCatalog } = await import('../lib/source.js');
   const { CONFIG_DEFAULTS } = await import('../lib/configuration.js');
-  const { Session, SESSION_FORMAT_VERSION } = await import('@deepseek-ai/dsh-session');
+  const { createSession, SESSION_FORMAT_VERSION } = await import('./session-compat.mjs');
 
   const makeAgent = (lang) => {
-    const session = Session.create('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
+    const session = createSession('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
     return {
       agent: { id: 'a1', session },
       store: new StateStore(() => ({ ...CONFIG_DEFAULTS, language: lang, enabled: true })),
@@ -152,10 +152,10 @@ test('参数校验错误在多语言环境下抛出对应母语错误提示（�
   const { StateStore } = await import('../lib/state.js');
   const { SourceCatalog } = await import('../lib/source.js');
   const { CONFIG_DEFAULTS } = await import('../lib/configuration.js');
-  const { Session, SESSION_FORMAT_VERSION } = await import('@deepseek-ai/dsh-session');
+  const { createSession, SESSION_FORMAT_VERSION } = await import('./session-compat.mjs');
 
   const makeAgent = (lang) => {
-    const session = Session.create('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
+    const session = createSession('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
     return {
       agent: { id: 'a1', session },
       store: new StateStore(() => ({ ...CONFIG_DEFAULTS, language: lang, enabled: true })),
@@ -211,10 +211,10 @@ test('/pua config 非法配置输入返回人性化多语言错误，不返回�
   const { StateStore } = await import('../lib/state.js');
   const { SourceCatalog } = await import('../lib/source.js');
   const { CONFIG_DEFAULTS } = await import('../lib/configuration.js');
-  const { Session, SESSION_FORMAT_VERSION } = await import('@deepseek-ai/dsh-session');
+  const { createSession, SESSION_FORMAT_VERSION } = await import('./session-compat.mjs');
 
   const makeAgent = (lang) => {
-    const session = Session.create('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
+    const session = createSession('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
     return {
       agent: { id: 'a1', session },
       store: new StateStore(() => ({ ...CONFIG_DEFAULTS, language: lang, enabled: true })),
@@ -250,7 +250,7 @@ test('parseArgs 正确解析包含转义双引号的任务与验证命令（修�
   const { StateStore } = await import('../lib/state.js');
   const { SourceCatalog } = await import('../lib/source.js');
   const { CONFIG_DEFAULTS } = await import('../lib/configuration.js');
-  const { Session, SESSION_FORMAT_VERSION } = await import('@deepseek-ai/dsh-session');
+  const { createSession, SESSION_FORMAT_VERSION } = await import('./session-compat.mjs');
 
   // 1. parseArgs 直接解析任务中的转义引号
   const res1 = parseArgs('loop "fix \\"x\\" now" --verify "npm test"');
@@ -265,7 +265,7 @@ test('parseArgs 正确解析包含转义双引号的任务与验证命令（修�
   assert.equal(res2.verify, 'node -e "console.log(1)"');
 
   // 3. handleCommand 端到端驱动测试
-  const session = Session.create('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
+  const session = createSession('s1', [], { id: 's1', version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: '/test', isSeeded: false }, 0);
   const store = new StateStore(() => ({ ...CONFIG_DEFAULTS, enabled: true }));
   const agent = { id: 'a1', session, followup: () => {}, steer: () => {} };
   const fakeSubprocess = { spawn: () => {} };

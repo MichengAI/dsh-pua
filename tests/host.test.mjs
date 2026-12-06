@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { Context } from '@deepseek-ai/cordis';
 import { CommandRuntime } from '@deepseek-ai/dsh-commands';
-import { SessionStore, Session, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
+import { SessionStore, SESSION_FORMAT_VERSION, createSession } from './session-compat.mjs';
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection';
 import { SystemPrompt, renderPrompt } from '@deepseek-ai/dsh-system-prompt';
 import * as plugin from '../lib/index.js';
@@ -28,7 +28,7 @@ async function setup(t) {
 
 function agent(id = 'a', seed = [], extra = {}, inherited = 0) {
   const header = { id, version: SESSION_FORMAT_VERSION, createdAt: 1, cwd: resolve('工作区'), isSeeded: inherited > 0, ...extra };
-  const session = Session.create(id, seed, header, inherited);
+  const session = createSession(id, seed, header, inherited);
   const messages = [];
   return { id, session, messages, followup: m => messages.push({ mode: 'followup', ...m }), steer: m => messages.push({ mode: 'steer', ...m }) };
 }
