@@ -31,9 +31,19 @@ const [
 const { SESSION_FORMAT_VERSION, checkSessionLog } = sessionMod;
 const SessionStore = sessionStoreMod?.SessionStore ?? sessionMod.SessionStore;
 const Session = sessionStoreMod?.Session ?? sessionMod.Session;
-const createSession = (id, events = [], header, inheritedEventCount) => typeof Session.create === 'function'
-  ? Session.create(id, events, header, inheritedEventCount)
-  : Session.fromData(new sessionDataMod.ArraySessionData(checkSessionLog(id, header, events, inheritedEventCount, 'snapshot')), { mode: 'create' });
+const createSession = (id, events = [], header, inheritedEventCount) => {
+  if (typeof Session?.create === 'function') return Session.create(id, events, header, inheritedEventCount);
+  if (typeof Session?.fromData !== 'function') {
+    throw new Error('缺少 Session.create / Session.fromData（@deepseek-ai/dsh-session-store 或 @deepseek-ai/dsh-session）');
+  }
+  if (typeof sessionDataMod?.ArraySessionData !== 'function') {
+    throw new Error('缺少 ArraySessionData（@deepseek-ai/dsh-session-data）');
+  }
+  return Session.fromData(
+    new sessionDataMod.ArraySessionData(checkSessionLog(id, header, events, inheritedEventCount, 'snapshot')),
+    { mode: 'create' },
+  );
+};
 const { ToolRuntime, projectToolSchema } = toolsMod;
 const pkg = JSON.parse(readFileSync(join(modules, '@michengai/dsh-pua/package.json'), 'utf8'));
 const ctx = new Context();

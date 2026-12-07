@@ -20,6 +20,9 @@ const HOST_PINS = {
   '0.2.3-alpha.4': { cordis: '4.2.0-alpha.3', schemastery: '3.20.0-alpha.3' },
 };
 const LEGACY_SESSION_HOSTS = new Set(['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']);
+for (const host of LEGACY_SESSION_HOSTS) {
+  if (!(host in HOST_PINS)) throw new Error(`LEGACY_SESSION_HOSTS 包含未登记的宿主版本: ${host}`);
+}
 const defaultTestedHosts = Object.keys(HOST_PINS);
 const versions = process.argv.slice(2).length ? process.argv.slice(2) : defaultTestedHosts;
 const npmCli = process.env.npm_execpath;
@@ -73,7 +76,10 @@ const results = await Promise.allSettled(versions.map(async version => {
     for (const file of readdirSync(root).filter(n => n.startsWith('README') && n.endsWith('.md'))) cpSync(join(root, file), join(dir, file));
     const install = await run(dir, [npmCli, 'install', '--ignore-scripts', '--registry=https://registry.npmjs.org/', '--no-audit', '--no-fund']);
     if (install.code !== 0) throw new Error(`依赖安装失败\n${install.output.slice(-4000)}`);
-    for (const name of ['dsh-agent', 'dsh-session', 'dsh-tools']) {
+    const checkedPkgs = LEGACY_SESSION_HOSTS.has(version)
+      ? ['dsh-agent', 'dsh-session', 'dsh-tools']
+      : ['dsh-agent', 'dsh-session', 'dsh-session-store', 'dsh-session-data', 'dsh-session-data-persisted', 'dsh-tools'];
+    for (const name of checkedPkgs) {
       const installed = JSON.parse(readFileSync(join(dir, 'node_modules', '@deepseek-ai', name, 'package.json'), 'utf8'));
       if (installed.version !== version) throw new Error(`${name} 意外解析为 ${installed.version}`);
     }
