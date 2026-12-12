@@ -1,5 +1,17 @@
 # 更新记录
 
+## 1.0.19
+
+### 中文
+
+- **验证基线升级到 DeepSeek Harness `0.3.0-rc.1`**：PUA 命令与设置现在以最新的 `0.3.0` 候选版作为开发与验证基线；`0.2.2-rc.1` 起的全部宿主行为保持不变。
+- **支持矩阵收敛到里程碑宿主**：兼容性验证覆盖 `0.2.2-rc.1`、`0.2.2-rc.5`、`0.2.3-alpha.4` 与 `0.3.0-rc.1`，其间的中间 alpha 版本不再单独验证。
+
+### English
+
+- **Verification baseline moved to DeepSeek Harness `0.3.0-rc.1`**: the PUA command and its settings are now developed and verified against the newest `0.3.0` release candidate. Every host from `0.2.2-rc.1` upward keeps working exactly as before.
+- **Support matrix trimmed to milestone hosts**: compatibility is verified on `0.2.2-rc.1`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-rc.1`; the intermediate alpha releases in between are no longer verified separately.
+
 ## 1.0.18
 
 ### 中文
