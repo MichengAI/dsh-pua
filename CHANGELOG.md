@@ -1,5 +1,19 @@
 # 更新记录
 
+## 1.0.18
+
+### 中文
+
+- **新增宿主支持**：完成 DeepSeek Harness `0.3.0-alpha.1` 兼容，在该版本宿主上，`/pua` 命令、聊天入口、全局与会话设置、Loop 与只读审查都能正常使用。
+- **支持范围上限调整**：支持范围放宽到 `0.2.2-rc.1` 及以上、`0.4.0` 之前（含 0.3 代预发布版本与后续正式版本）。使用 `0.4.0` 及以后宿主的用户暂不能安装本版本，需等待适配新版本的插件更新；`0.2.0` 至 `0.2.1` 用户请继续使用插件 `1.0.12`。
+- **验证说明精简**：多语言使用说明中的「已验证宿主」收敛为 `0.2.2-rc.1`、`0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-alpha.1` 四个里程碑版本；同一支持范围内的其他版本不再逐版列出。
+
+### English
+
+- **New host support**: Added compatibility with DeepSeek Harness `0.3.0-alpha.1`. On that host, `/pua` commands, the chat entry, global and session settings, Loop, and read-only review all work normally.
+- **Support range upper bound raised**: The supported range now covers `0.2.2-rc.1` and newer, below `0.4.0` (including the 0.3 pre-releases and later stable builds). Users on `0.4.0` or newer hosts cannot install this release yet and should wait for a build that supports the newer host; users on `0.2.0` to `0.2.1` should keep using plugin `1.0.12`.
+- **Simpler verification notes**: The "verified hosts" list in the localized manuals is narrowed to the four milestone versions `0.2.2-rc.1`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-alpha.1`; other builds inside the supported range are no longer listed one by one.
+
 ## 1.0.17
 
 ### 中文
