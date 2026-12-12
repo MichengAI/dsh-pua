@@ -53,9 +53,16 @@ test('插件列表按宿主契约导出中英文 locale', { skip: sourceTree ? f
 
 test('CI 与说明中的兼容列表和 peer 一致', { skip: sourceTree ? false : '隔离兼容目录不复制 CI 和说明' }, () => {
   const ci = read('.github/workflows/ci.yml');
-  // 精确对齐：CI 矩阵必须恰好等于测试名单，既不能漏跑，也不能残留已淘汰的中间版本。
-  const ciHosts = [...new Set([...ci.matchAll(/'(\d+\.\d+\.\d+-(?:alpha|beta|rc)\.\d+)'/g)].map(match => match[1]))].sort();
+  // 只解析 matrix 的 version 行，并接受任意 semver 形态（含 0.3.0 这类稳定号）：
+  // 全文件扫引号版本会把 node-version 之类配置当成宿主列，也会让新增稳定号宿主静默漏检。
+  const matrixLine = /^\s*version: \[(.+)\]$/m.exec(ci)?.[1];
+  assert.ok(matrixLine, '未找到 CI matrix 的 version 行');
+  const ciHosts = [...matrixLine.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  for (const host of ciHosts) assert.match(host, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, `CI 矩阵含非法版本形态 ${host}`);
   assert.deepEqual(ciHosts, [...defaultTestedHosts].sort(), 'CI 矩阵与默认测试宿主不一致');
+  // 单一真源：check-compat.mjs 的 HOST_PINS 键必须与测试名单一致，防止三份清单各自漂移。
+  const pins = [...read('scripts/check-compat.mjs').matchAll(/^ {2}'(\d+\.\d+\.\d+[^']*)': \{/gm)].map(match => match[1]).sort();
+  assert.deepEqual(pins, [...defaultTestedHosts].sort(), 'check-compat.mjs 的 HOST_PINS 与默认测试宿主不一致');
   for (const file of ['README.md', 'README.zh-CN.md', 'README.en.md', 'README.ja.md', 'README.es.md', 'README.fr.md', 'README.de.md', 'README.ru.md', 'README.pt.md']) {
     const text = read(file);
     for (const version of defaultTestedHosts) assert.equal(text.includes(version), true, `${file} 缺少 ${version}`);
