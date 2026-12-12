@@ -18,7 +18,8 @@ async function loadOptional(load, specifier) {
 }
 
 export async function createSessionCompat(load = defaultLoad) {
-  const [sessionMod, storeMod, dataMod, persistedMod] = await Promise.all([
+  const [cordisMod, sessionMod, storeMod, dataMod, persistedMod] = await Promise.all([
+    load('@deepseek-ai/cordis'),
     load('@deepseek-ai/dsh-session'),
     loadOptional(load, '@deepseek-ai/dsh-session-store'),
     loadOptional(load, '@deepseek-ai/dsh-session-data'),
@@ -27,21 +28,30 @@ export async function createSessionCompat(load = defaultLoad) {
   const SessionStore = storeMod?.SessionStore ?? sessionMod.SessionStore;
   const Session = storeMod?.Session ?? sessionMod.Session;
   const ArraySessionData = dataMod?.ArraySessionData;
+  const SessionDataService = dataMod?.SessionDataService;
   const PersistedSessionDataService = persistedMod?.PersistedSessionDataService ?? persistedMod?.default;
   const { SESSION_FORMAT_VERSION, checkSessionLog } = sessionMod;
+  let fallbackSessionData;
 
-  function installSessionData(ctx) {
-    if (PersistedSessionDataService && !ctx.get('sessionData')) {
-      new PersistedSessionDataService(ctx);
+  function defaultSessionDataService() {
+    if (!fallbackSessionData && SessionDataService) {
+      fallbackSessionData = new SessionDataService(new cordisMod.Context());
     }
+    return fallbackSessionData;
   }
 
-  function createSession(id, seed = [], header, inheritedEventCount) {
+  function installSessionData(ctx) {
+    if (ctx.get('sessionData')) return;
+    if (PersistedSessionDataService) new PersistedSessionDataService(ctx);
+    else if (SessionDataService) new SessionDataService(ctx);
+  }
+
+  function createSession(id, seed = [], header, inheritedEventCount, service = defaultSessionDataService()) {
     if (typeof Session?.create === 'function') {
       return Session.create(id, seed, header, inheritedEventCount);
     }
     const log = checkSessionLog(id, header, seed, inheritedEventCount, 'snapshot');
-    return Session.fromData(new ArraySessionData(log), { mode: 'create' });
+    return Session.fromData(new ArraySessionData(log, service), { mode: 'create' });
   }
 
   return { SessionStore, Session, SESSION_FORMAT_VERSION, installSessionData, createSession };

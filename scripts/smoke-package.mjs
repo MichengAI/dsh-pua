@@ -17,13 +17,14 @@ const [
   sessionMod,
   sessionStoreMod,
   sessionDataMod,
+  sessionDataPersistedMod,
   { SessionProjectionRegistry },
   { SystemPrompt, renderPrompt },
   toolsMod,
   pipelineMod,
   plugin,
 ] = await Promise.all([
-  load('cordis'), load('dsh-commands'), load('dsh-session'), loadOptional('dsh-session-store'), loadOptional('dsh-session-data'),
+  load('cordis'), load('dsh-commands'), load('dsh-session'), loadOptional('dsh-session-store'), loadOptional('dsh-session-data'), loadOptional('dsh-session-data-persisted'),
   load('dsh-session-projection'), load('dsh-system-prompt'),
   load('dsh-tools'), loadOptional('dsh-tools/pipeline'),
   import(pathToFileURL(join(modules, '@michengai/dsh-pua/lib/index.js')).href),
@@ -31,7 +32,8 @@ const [
 const { SESSION_FORMAT_VERSION, checkSessionLog } = sessionMod;
 const SessionStore = sessionStoreMod?.SessionStore ?? sessionMod.SessionStore;
 const Session = sessionStoreMod?.Session ?? sessionMod.Session;
-const createSession = (id, events = [], header, inheritedEventCount) => {
+const PersistedSessionDataService = sessionDataPersistedMod?.PersistedSessionDataService ?? sessionDataPersistedMod?.default;
+const createSession = (id, events = [], header, inheritedEventCount, service) => {
   if (typeof Session?.create === 'function') return Session.create(id, events, header, inheritedEventCount);
   if (typeof Session?.fromData !== 'function') {
     throw new Error('缺少 Session.create / Session.fromData（@deepseek-ai/dsh-session-store 或 @deepseek-ai/dsh-session）');
@@ -40,7 +42,7 @@ const createSession = (id, events = [], header, inheritedEventCount) => {
     throw new Error('缺少 ArraySessionData（@deepseek-ai/dsh-session-data）');
   }
   return Session.fromData(
-    new sessionDataMod.ArraySessionData(checkSessionLog(id, header, events, inheritedEventCount, 'snapshot')),
+    new sessionDataMod.ArraySessionData(checkSessionLog(id, header, events, inheritedEventCount, 'snapshot'), service),
     { mode: 'create' },
   );
 };
@@ -51,6 +53,10 @@ const gitCwd = process.argv[3];
 if (gitCwd) {
   const { LocalSubprocessRuntime } = await load('dsh-subprocess-local');
   new LocalSubprocessRuntime(ctx);
+}
+if (!ctx.get('sessionData')) {
+  if (PersistedSessionDataService) new PersistedSessionDataService(ctx);
+  else if (sessionDataMod?.SessionDataService) new sessionDataMod.SessionDataService(ctx);
 }
 new SessionStore(ctx);
 await ctx.plugin(SessionProjectionRegistry).await();
@@ -99,7 +105,7 @@ try {
   const messages = [];
   const agent = {
     id: 'package-smoke',
-    session: createSession('package-smoke', [], { id: 'package-smoke', version: SESSION_FORMAT_VERSION, createdAt: 1, isSeeded: false, ...(gitCwd ? { cwd: gitCwd } : {}) }),
+    session: createSession('package-smoke', [], { id: 'package-smoke', version: SESSION_FORMAT_VERSION, createdAt: 1, isSeeded: false, ...(gitCwd ? { cwd: gitCwd } : {}) }, undefined, ctx.get('sessionData')),
     followup: message => messages.push(message), steer: message => messages.push(message),
   };
   const run = line => ctx.commands.execute(agent, line, [], new AbortController().signal);

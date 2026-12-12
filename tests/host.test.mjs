@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { Context } from '@deepseek-ai/cordis';
 import { CommandRuntime } from '@deepseek-ai/dsh-commands';
-import { SessionStore, SESSION_FORMAT_VERSION, createSession } from './session-compat.mjs';
+import { SessionStore, SESSION_FORMAT_VERSION, installSessionData, createSession } from './session-compat.mjs';
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection';
 import { SystemPrompt, renderPrompt } from '@deepseek-ai/dsh-system-prompt';
 import * as plugin from '../lib/index.js';
@@ -16,6 +16,7 @@ import { SourceCatalog } from '../lib/source.js';
 
 async function setup(t) {
   const ctx = new Context();
+  installSessionData(ctx);
   new SessionStore(ctx);
   await ctx.plugin(SessionProjectionRegistry).await();
   new CommandRuntime(ctx);
@@ -194,6 +195,7 @@ test('审查预检等待期间不激活；晚到的 off 在审查完成及重建
 
 test('宿主拒绝激活期根事件时仍注册 /pua', async t => {
   const ctx = new Context();
+  installSessionData(ctx);
   new SessionStore(ctx);
   await ctx.plugin(SessionProjectionRegistry).await();
   new CommandRuntime(ctx);
@@ -232,6 +234,7 @@ test('宿主拒绝激活期根事件时仍注册 /pua', async t => {
 
 test('根事件的其他错误仍阻止激活', async t => {
   const ctx = new Context();
+  installSessionData(ctx);
   new SessionStore(ctx);
   await ctx.plugin(SessionProjectionRegistry).await();
   new CommandRuntime(ctx);

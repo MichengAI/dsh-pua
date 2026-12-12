@@ -11,15 +11,11 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
 const HOST_PINS = {
   '0.2.2-rc.1': { cordis: '4.1.0', schemastery: '3.19.0' },
-  '0.2.2-rc.2': { cordis: '4.1.0', schemastery: '3.19.0' },
-  '0.2.2-rc.3': { cordis: '4.1.0', schemastery: '3.19.0' },
-  '0.2.2-rc.4': { cordis: '4.1.0', schemastery: '3.19.0' },
   '0.2.2-rc.5': { cordis: '4.1.0', schemastery: '3.19.0' },
-  '0.2.3-alpha.2': { cordis: '4.2.0-alpha.1', schemastery: '3.20.0-alpha.1' },
-  '0.2.3-alpha.3': { cordis: '4.2.0-alpha.2', schemastery: '3.20.0-alpha.2' },
   '0.2.3-alpha.4': { cordis: '4.2.0-alpha.3', schemastery: '3.20.0-alpha.3' },
+  '0.3.0-alpha.1': { cordis: '4.2.0-alpha.4', schemastery: '3.20.0-alpha.4' },
 };
-const LEGACY_SESSION_HOSTS = new Set(['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']);
+const LEGACY_SESSION_HOSTS = new Set(['0.2.2-rc.1', '0.2.2-rc.5']);
 for (const host of LEGACY_SESSION_HOSTS) {
   if (!(host in HOST_PINS)) throw new Error(`LEGACY_SESSION_HOSTS 包含未登记的宿主版本: ${host}`);
 }
