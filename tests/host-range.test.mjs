@@ -53,11 +53,14 @@ test('插件列表按宿主契约导出中英文 locale', { skip: sourceTree ? f
 
 test('CI 与说明中的兼容列表和 peer 一致', { skip: sourceTree ? false : '隔离兼容目录不复制 CI 和说明' }, () => {
   const ci = read('.github/workflows/ci.yml');
-  for (const version of defaultTestedHosts) assert.equal(ci.includes(`'${version}'`), true, version);
-  assert.equal(ci.includes('0.1.2-rc.1'), false);
+  // 精确对齐：CI 矩阵必须恰好等于测试名单，既不能漏跑，也不能残留已淘汰的中间版本。
+  const ciHosts = [...new Set([...ci.matchAll(/'(\d+\.\d+\.\d+-(?:alpha|beta|rc)\.\d+)'/g)].map(match => match[1]))].sort();
+  assert.deepEqual(ciHosts, [...defaultTestedHosts].sort(), 'CI 矩阵与默认测试宿主不一致');
   for (const file of ['README.md', 'README.zh-CN.md', 'README.en.md', 'README.ja.md', 'README.es.md', 'README.fr.md', 'README.de.md', 'README.ru.md', 'README.pt.md']) {
     const text = read(file);
-    for (const version of defaultTestedHosts) assert.equal(text.includes(version), true, file);
+    for (const version of defaultTestedHosts) assert.equal(text.includes(version), true, `${file} 缺少 ${version}`);
+    assert.equal(text.includes('<0.4.0-0'), true, `${file} 未声明支持范围上界 <0.4.0-0`);
+    assert.equal(text.includes('0.3.0-0'), false, `${file} 残留旧上界 <0.3.0-0`);
     assert.equal(text.includes('0.3.28'), true, file);
     assert.match(text, /0\.2\.2/, file);
   }

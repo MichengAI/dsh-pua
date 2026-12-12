@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 // 每个版本使用独立依赖树和构建产物副本，不修改开发依赖或用户 profile。
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
 const HOST_PINS = {
   '0.2.2-rc.1': { cordis: '4.1.0', schemastery: '3.19.0' },
   '0.2.2-rc.5': { cordis: '4.1.0', schemastery: '3.19.0' },
