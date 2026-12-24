@@ -83,9 +83,29 @@ async function setup(t, { count = 1, rounds = 1, seed, inherited = false, execut
     output: { schema: { type: resultType }, render: (_, value) => [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }] }, execute });
   const installed = ctx.plugin(plugin);
   await installed.await();
-  const handle = await ctx.agents.create({ sessionId: 'order-test', seed,
-    ...(inherited ? { meta: { parentSession: 'parent', isSeeded: true }, inheritedEventCount: seed.length } : {}),
-    agentOptions: { provider: 'offline-order-test', model: 'fixed-response' } });
+  const agentOptions = { provider: 'offline-order-test', model: 'fixed-response' };
+  const sessionData = seed?.length ? ctx.get('sessionData') : undefined;
+  let handle;
+  if (seed?.length && typeof ctx.agents.createFromData === 'function' && typeof sessionData?.create === 'function') {
+    const meta = inherited ? { parentSession: 'parent', isSeeded: true } : undefined;
+    const data = await sessionData.create('order-test', meta, {
+      seed,
+      ...(inherited ? { inheritedEventCount: seed.length } : {}),
+    });
+    try {
+      handle = await ctx.agents.createFromData(data, { agentOptions });
+    } catch (error) {
+      await data.close?.();
+      throw error;
+    }
+  } else {
+    handle = await ctx.agents.create({
+      sessionId: 'order-test',
+      seed,
+      ...(inherited ? { meta: { parentSession: 'parent', isSeeded: true }, inheritedEventCount: seed.length } : {}),
+      agentOptions,
+    });
+  }
   t.after(() => handle.dispose());
   const { agent } = handle;
   return { ctx, agent, installed, requests, run: line => ctx.commands.execute(agent, line, [], new AbortController().signal) };

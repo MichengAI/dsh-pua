@@ -1,5 +1,17 @@
 # 更新记录
 
+## 1.0.23
+
+### 中文
+
+- **支持 DeepSeek Harness `0.4.0-alpha.1`**：兼容范围扩展为 `0.2.2-rc.1` 至 `0.5.0` 之前（含 `0.3.x` 与 `0.4.x` 预发布及正式版本），同时支持 React 18 与 React 19 宿主环境。`/pua` 命令、聊天入口、角色与会话设置、验收循环及运行状态卡片均可在 `0.4.0-alpha.1` 上正常运行，并保留 `0.2.2-rc.1` 起的向后兼容。
+- **同步支持矩阵与文档**：兼容性验证矩阵更新为 `0.2.2-rc.1`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5` 与 `0.4.0-alpha.1`，并同步多语言使用说明。
+
+### English
+
+- **Support for DeepSeek Harness `0.4.0-alpha.1`**: Expanded the supported host range to `>=0.2.2-rc.1 <0.5.0-0` (covering `0.3.x` and `0.4.x` pre-releases and stable releases) and widened React compatibility to React 18 and 19 hosts. `/pua` commands, chat entry, persona and session settings, verification loops, and live status cards all work normally on `0.4.0-alpha.1`, with backward compatibility from `0.2.2-rc.1` onward preserved.
+- **Support matrix and documentation updated**: Compatibility verification covers `0.2.2-rc.1`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, and `0.4.0-alpha.1`, with all localized READMEs updated.
+
 ## 1.0.22
 
 ### 中文
