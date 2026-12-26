@@ -1,5 +1,17 @@
 # 更新记录
 
+## 1.0.24
+
+### 中文
+
+- **验证基线升级到 DeepSeek Harness `0.4.0-alpha.2`**：`/pua` 命令、斜杠命令菜单、聊天入口、角色与会话设置、验收循环及运行状态卡片均已在 DeepSeek Harness `0.4.0-alpha.2` 上验证正常，并保留 `0.2.2-rc.1` 起的向后兼容。
+- **同步支持矩阵与文档**：兼容性验证矩阵追加 `0.4.0-alpha.2`，并同步更新多语言使用说明。
+
+### English
+
+- **Verification baseline moved to DeepSeek Harness `0.4.0-alpha.2`**: `/pua` commands, slash command menu, chat entry, persona and session settings, verification loops, and live status cards are all verified on DeepSeek Harness `0.4.0-alpha.2`, with backward compatibility from `0.2.2-rc.1` onward preserved.
+- **Support matrix and documentation updated**: Added `0.4.0-alpha.2` to the compatibility verification matrix and updated all localized READMEs.
+
 ## 1.0.23
 
 ### 中文
