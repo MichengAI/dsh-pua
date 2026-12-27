@@ -18,6 +18,7 @@ const HOST_PINS = {
   '0.3.0-rc.5': { cordis: '4.2.1', schemastery: '3.20.1' },
   '0.4.0-alpha.1': { cordis: '4.2.2-alpha.3', schemastery: '3.20.2-alpha.3' },
   '0.4.0-alpha.2': { cordis: '4.2.2-alpha.4', schemastery: '3.20.2-alpha.4' },
+  '0.4.0-rc.1': { cordis: '4.3.0', schemastery: '3.21.0' },
 };
 const LEGACY_SESSION_HOSTS = new Set(['0.2.2-rc.1', '0.2.2-rc.5']);
 for (const host of LEGACY_SESSION_HOSTS) {
